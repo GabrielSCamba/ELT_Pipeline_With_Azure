@@ -3,6 +3,27 @@
 	"properties": {
 		"activities": [
 			{
+				"name": "Get API Key",
+				"type": "WebActivity",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.02:00:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 60,
+					"secureOutput": true,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"method": "GET",
+					"url": "https://kvcambaapikeys.vault.azure.net/secrets/fmp-api-key?api-version=7.4",
+					"authentication": {
+						"type": "MSI",
+						"resource": "https://vault.azure.net"
+					}
+				}
+			},
+			{
 				"name": "Copy - Profile",
 				"type": "Copy",
 				"dependsOn": [
@@ -14,11 +35,11 @@
 					}
 				],
 				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
+					"timeout": "0.02:00:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 60,
 					"secureOutput": false,
-					"secureInput": false
+					"secureInput": true
 				},
 				"userProperties": [],
 				"typeProperties": {
@@ -51,7 +72,10 @@
 								"value": "@activity('Get API Key').output.value",
 								"type": "Expression"
 							},
-							"p_tickers": "MSFT,BRK-B,NVDA,AAPL,AMZN,GOOGL,META,AVGO,TSLA,BRK.B,TSM,JPM,WMT,ORCL,LLY,V,JNJ,UNH,CVX,C,MA,KO,GIS,PG,ADBE,IBM,MCD,DIS,NFLX,XOM,HON,CAT,GILD,DHR,UPS,LMT,SBUX,BLK,CVV,MMM,RT,X,NEE,AMGN,T,VZ,QCOM,ADP,SPGI,LOW,TMO,SHOP"
+							"p_tickers": {
+								"value": "@pipeline().parameters.tickers",
+								"type": "Expression"
+							}
 						}
 					}
 				],
@@ -61,27 +85,6 @@
 						"type": "DatasetReference"
 					}
 				]
-			},
-			{
-				"name": "Get API Key",
-				"type": "WebActivity",
-				"dependsOn": [],
-				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
-					"secureOutput": true,
-					"secureInput": false
-				},
-				"userProperties": [],
-				"typeProperties": {
-					"method": "GET",
-					"url": "https://kvcambaapikeys.vault.azure.net/secrets/fmp-api-key/f9b5dbed3be24ae98a42f74edf3c4247?api-version=7.5",
-					"authentication": {
-						"type": "MSI",
-						"resource": "https://vault.azure.net"
-					}
-				}
 			},
 			{
 				"name": "Copy - Historical",
@@ -95,11 +98,11 @@
 					}
 				],
 				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
+					"timeout": "0.02:00:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 60,
 					"secureOutput": false,
-					"secureInput": false
+					"secureInput": true
 				},
 				"userProperties": [],
 				"typeProperties": {
@@ -132,7 +135,14 @@
 								"value": "@activity('Get API Key').output.value",
 								"type": "Expression"
 							},
-							"p_tickers": "MSFT,BRK-B,NVDA,AAPL,AMZN,GOOGL,META,AVGO,TSLA,BRK.B,TSM,JPM,WMT,ORCL,LLY,V,JNJ,UNH,CVX,C,MA,KO,GIS,PG,ADBE,IBM,MCD,DIS,NFLX,XOM,HON,CAT,GILD,DHR,UPS,LMT,SBUX,BLK,CVV,MMM,RT,X,NEE,AMGN,T,VZ,QCOM,ADP,SPGI,LOW,TMO,SHOP"
+							"p_tickers": {
+								"value": "@pipeline().parameters.tickers",
+								"type": "Expression"
+							},
+							"p_timeseries": {
+								"value": "@pipeline().parameters.history_days",
+								"type": "Expression"
+							}
 						}
 					}
 				],
@@ -148,16 +158,16 @@
 				"type": "DatabricksNotebook",
 				"dependsOn": [
 					{
-						"activity": "Populate dim_date",
+						"activity": "Copy - Historical",
 						"dependencyConditions": [
 							"Succeeded"
 						]
 					}
 				],
 				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
+					"timeout": "0.02:00:00",
+					"retry": 1,
+					"retryIntervalInSeconds": 60,
 					"secureOutput": false,
 					"secureInput": false
 				},
@@ -167,46 +177,6 @@
 				},
 				"linkedServiceName": {
 					"referenceName": "ls_databricks_ws",
-					"type": "LinkedServiceReference"
-				}
-			},
-			{
-				"name": "Populate dim_date",
-				"type": "SqlServerStoredProcedure",
-				"dependsOn": [
-					{
-						"activity": "Copy - Historical",
-						"dependencyConditions": [
-							"Succeeded"
-						]
-					}
-				],
-				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
-					"secureOutput": false,
-					"secureInput": false
-				},
-				"userProperties": [],
-				"typeProperties": {
-					"storedProcedureName": "[dbo].[PopulateDimDate]",
-					"storedProcedureParameters": {
-						"StartDate": {
-							"value": "2020-01-01",
-							"type": "Datetime"
-						},
-						"EndDate": {
-							"value": {
-								"value": "@formatDateTime(utcNow(), 'yyyy-MM-dd')",
-								"type": "Expression"
-							},
-							"type": "Datetime"
-						}
-					}
-				},
-				"linkedServiceName": {
-					"referenceName": "ls_synapse_dpool",
 					"type": "LinkedServiceReference"
 				}
 			},
@@ -222,9 +192,9 @@
 					}
 				],
 				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
+					"timeout": "0.02:00:00",
+					"retry": 1,
+					"retryIntervalInSeconds": 60,
 					"secureOutput": false,
 					"secureInput": false
 				},
@@ -249,69 +219,15 @@
 					}
 				],
 				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
+					"timeout": "0.02:00:00",
+					"retry": 1,
+					"retryIntervalInSeconds": 60,
 					"secureOutput": false,
 					"secureInput": false
 				},
 				"userProperties": [],
 				"typeProperties": {
-					"notebookPath": "/Users/gabriel.camba.projects@outlook.com/Validation_Gold.py"
-				},
-				"linkedServiceName": {
-					"referenceName": "ls_databricks_ws",
-					"type": "LinkedServiceReference"
-				}
-			},
-			{
-				"name": "Copy to Synapse dim_company",
-				"type": "DatabricksNotebook",
-				"dependsOn": [
-					{
-						"activity": "Validation_Gold",
-						"dependencyConditions": [
-							"Succeeded"
-						]
-					}
-				],
-				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
-					"secureOutput": false,
-					"secureInput": false
-				},
-				"userProperties": [],
-				"typeProperties": {
-					"notebookPath": "/Users/gabriel.camba.projects@outlook.com/Copy_To_Synapse_dim_company"
-				},
-				"linkedServiceName": {
-					"referenceName": "ls_databricks_ws",
-					"type": "LinkedServiceReference"
-				}
-			},
-			{
-				"name": "Copy to Synapse fact_quote",
-				"type": "DatabricksNotebook",
-				"dependsOn": [
-					{
-						"activity": "Copy to Synapse dim_company",
-						"dependencyConditions": [
-							"Succeeded"
-						]
-					}
-				],
-				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
-					"secureOutput": false,
-					"secureInput": false
-				},
-				"userProperties": [],
-				"typeProperties": {
-					"notebookPath": "/Users/gabriel.camba.projects@outlook.com/Copy_To_Synapse_fact_quote"
+					"notebookPath": "/Users/gabriel.camba.projects@outlook.com/Validation_Gold"
 				},
 				"linkedServiceName": {
 					"referenceName": "ls_databricks_ws",
@@ -319,16 +235,17 @@
 				}
 			}
 		],
-		"variables": {
-			"StartTime": {
-				"type": "String"
+		"parameters": {
+			"tickers": {
+				"type": "string",
+				"defaultValue": "MSFT,NVDA,AAPL,AMZN,GOOGL,META,AVGO,TSLA,BRK-B,TSM,JPM,WMT,ORCL,LLY,V,JNJ,UNH,CVX,C,MA,KO,GIS,PG,ADBE,IBM,MCD,DIS,NFLX,XOM,HON,CAT,GILD,DHR,UPS,LMT,SBUX,BLK,MMM,RTX,NEE,AMGN,T,VZ,QCOM,ADP,SPGI,LOW,TMO,SHOP"
 			},
-			"EndTime": {
-				"type": "String"
+			"history_days": {
+				"type": "int",
+				"defaultValue": 1250
 			}
 		},
-		"annotations": [],
-		"lastPublishTime": "2025-08-11T17:46:11Z"
+		"annotations": []
 	},
 	"type": "Microsoft.DataFactory/factories/pipelines"
 }

@@ -7,19 +7,21 @@
 		},
 		"parameters": {
 			"p_apikey": {
-				"type": "string",
-				"defaultValue": "@activity('Get API Key').output.value"
+				"type": "string"
 			},
 			"p_tickers": {
-				"type": "string",
-				"defaultValue": "MSFT,BRK-B,NVDA,AAPL,AMZN,GOOGL,META,AVGO,TSLA,BRK.B,TSM,JPM,WMT,ORCL,LLY,V,JNJ,UNH,CVX,C,MA,KO,GIS,PG,ADBE,IBM,MCD,DIS,NFLX,XOM,HON,CAT,GILD,DHR,UPS,LMT,SBUX,BLK,CVV,MMM,RT,X,NEE,AMGN,T,VZ,QCOM,ADP,SPGI,LOW,TMO,SHOP"
+				"type": "string"
+			},
+			"p_timeseries": {
+				"type": "int",
+				"defaultValue": 1250
 			}
 		},
 		"annotations": [],
 		"type": "RestResource",
 		"typeProperties": {
 			"relativeUrl": {
-				"value": "historical-price-full/@{dataset().p_tickers}?timeseries=1250&apikey=@{dataset().p_apikey}",
+				"value": "historical-price-full/@{dataset().p_tickers}?timeseries=@{dataset().p_timeseries}&apikey=@{dataset().p_apikey}",
 				"type": "Expression"
 			}
 		},
